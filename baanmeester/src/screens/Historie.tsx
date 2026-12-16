@@ -1,6 +1,7 @@
 import { ChevronDown, Download, Pencil, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { exportBackup, importBackup, loadSampleData, setScore, validateBackup } from '../actions'
+import { exportBackup, importBackup, loadSampleData, setScore, validateBackup, type Backup } from '../actions'
+import { IS_DEMO, SHOW_SAMPLE } from '../env'
 import { cx, Page, PrimaryButton, Sheet } from '../components/ui'
 import { longDate, monthShort, time } from '../format'
 import type { AppData } from '../hooks'
@@ -17,6 +18,7 @@ interface Editing {
 export function Historie({ data, toast }: { data: AppData; toast: (m: string) => void }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [pending, setPending] = useState<{ text: string; action: () => Promise<void>; done: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const name = (id: string) => data.names[id] ?? 'Onbekend'
 
@@ -30,6 +32,16 @@ export function Historie({ data, toast }: { data: AppData; toast: (m: string) =>
 
   async function doExport() {
     const backup = await exportBackup()
+    if (IS_DEMO) {
+      // downloads zijn in de demo-omgeving geblokkeerd: kopieer naar het klembord
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(backup))
+        toast('Back-up gekopieerd naar het klembord')
+      } catch {
+        toast('Kopiëren lukte niet in deze omgeving')
+      }
+      return
+    }
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -49,12 +61,12 @@ export function Historie({ data, toast }: { data: AppData; toast: (m: string) =>
         toast('Dit is geen geldige Baanmeester-back-up')
         return
       }
-      const ok = window.confirm(
-        `Back-up met ${parsed.players.length} spelers en ${parsed.evenings.length} avonden terugzetten? Dit vervangt alle huidige gegevens op deze telefoon.`,
-      )
-      if (!ok) return
-      await importBackup(parsed)
-      toast('Back-up teruggezet')
+      const backup: Backup = parsed
+      setPending({
+        text: `Back-up met ${backup.players.length} spelers en ${backup.evenings.length} avonden terugzetten? Dit vervangt alle huidige gegevens op deze telefoon.`,
+        action: () => importBackup(backup),
+        done: 'Back-up teruggezet',
+      })
     } catch {
       toast('Kon het bestand niet lezen')
     }
@@ -168,7 +180,7 @@ export function Historie({ data, toast }: { data: AppData; toast: (m: string) =>
             className="flex h-12 items-center justify-center gap-2 rounded-[14px] border border-line bg-surface text-[15px] font-semibold active:bg-subtle"
           >
             <Download size={18} strokeWidth={2} aria-hidden />
-            Exporteer back-up (JSON)
+            {IS_DEMO ? 'Kopieer back-up (JSON)' : 'Exporteer back-up (JSON)'}
           </button>
           <button
             type="button"
@@ -189,14 +201,16 @@ export function Historie({ data, toast }: { data: AppData; toast: (m: string) =>
               if (f) void doImport(f)
             }}
           />
-          {import.meta.env.DEV && (
+          {SHOW_SAMPLE && (
             <button
               type="button"
-              onClick={async () => {
-                if (!window.confirm('Voorbeelddata laden? Dit vervangt alle huidige gegevens.')) return
-                await loadSampleData()
-                toast('Voorbeelddata geladen')
-              }}
+              onClick={() =>
+                setPending({
+                  text: 'Voorbeelddata laden? Dit vervangt alle huidige gegevens.',
+                  action: loadSampleData,
+                  done: 'Voorbeelddata geladen',
+                })
+              }
               className="h-12 rounded-[14px] border border-dashed border-line text-[14px] font-semibold text-muted"
             >
               Laad voorbeelddata
@@ -204,6 +218,32 @@ export function Historie({ data, toast }: { data: AppData; toast: (m: string) =>
           )}
         </div>
       </Page>
+
+      <Sheet open={!!pending} onClose={() => setPending(null)} title="Weet je het zeker?">
+        {pending && (
+          <>
+            <p className="text-[15px]">{pending.text}</p>
+            <PrimaryButton
+              className="mt-4"
+              onClick={async () => {
+                const p = pending
+                setPending(null)
+                await p.action()
+                toast(p.done)
+              }}
+            >
+              Ja, doorgaan
+            </PrimaryButton>
+            <button
+              type="button"
+              onClick={() => setPending(null)}
+              className="mt-1 h-11 w-full text-[15px] font-semibold underline underline-offset-4"
+            >
+              Annuleren
+            </button>
+          </>
+        )}
+      </Sheet>
 
       <EditScoreSheet editing={editing} names={data.names} onClose={() => setEditing(null)} toast={toast} />
     </>

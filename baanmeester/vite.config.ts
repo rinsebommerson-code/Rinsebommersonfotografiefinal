@@ -3,11 +3,14 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // demo: relatieve paden, zodat de build in elke submap werkt
+  base: mode === 'demo' ? './' : '/',
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      disable: mode === 'demo',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -44,4 +47,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

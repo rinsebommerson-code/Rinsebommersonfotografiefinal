@@ -11,6 +11,8 @@ import {
   togglePresent,
 } from '../actions'
 import { Avatar, BottomActions, cx, Page, Pill, PrimaryButton, Sheet, TopRow } from '../components/ui'
+import { memoryOnly } from '../db'
+import { IS_DEMO, SHOW_SAMPLE } from '../env'
 import { headerDate, sameDay, shortDate, time } from '../format'
 import { navigate, useLongPress, useNow, type AppData } from '../hooks'
 import { benchCount, courtCount } from '../logic/schedule'
@@ -79,6 +81,13 @@ export function Vanavond({ data, toast }: { data: AppData; toast: (m: string) =>
           }
         />
         <h1 className="page-title mt-2">Wie is er?</h1>
+        {IS_DEMO && (
+          <p className="mt-2 text-[13px] text-muted">
+            {memoryOnly
+              ? 'Demoversie · deze browser staat geen opslag toe, dus gegevens verdwijnen bij herladen.'
+              : 'Demoversie · wat je invult blijft alleen in je eigen browser.'}
+          </p>
+        )}
 
         {staleEvening && (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-[14px] bg-subtle px-4 py-3 text-[14px]">
@@ -198,7 +207,7 @@ export function Vanavond({ data, toast }: { data: AppData; toast: (m: string) =>
           </div>
         )}
 
-        {import.meta.env.DEV && data.players.length === 0 && (
+        {SHOW_SAMPLE && data.players.length === 0 && (
           <button
             type="button"
             className="mt-4 h-11 w-full rounded-[12px] border border-line bg-surface text-[14px] font-semibold"

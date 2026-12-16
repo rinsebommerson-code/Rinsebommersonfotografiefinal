@@ -21,7 +21,7 @@ export function TabBar({ route }: { route: Route }) {
           return (
             <li key={id} className="flex-1">
               <a
-                href={id === 'vanavond' ? '#/' : `#/${id}`}
+                href={`#${id}`}
                 aria-current={on ? 'page' : undefined}
                 onClick={(e) => {
                   e.preventDefault()

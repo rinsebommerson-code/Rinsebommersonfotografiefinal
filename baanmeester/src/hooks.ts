@@ -72,7 +72,7 @@ export function useRoute(): Route {
 }
 
 export function navigate(r: Route, replace = false) {
-  const hash = r === 'vanavond' ? '#/' : `#/${r}`
+  const hash = `#${r}`
   if (replace) window.history.replaceState(null, '', hash)
   else window.location.hash = hash
   if (replace) window.dispatchEvent(new HashChangeEvent('hashchange'))
